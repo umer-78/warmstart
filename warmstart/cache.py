@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 HOUR, DAY = 3600, 86400
-TIME_SENSITIVE = re.compile(r"\b(today|tonight|now|right now|currently|yesterday|this morning|pending|still)\b", re.I)
+TIME_SENSITIVE = re.compile(r"\b(today|tonight|now|right now|currently|yesterday|this morning|pending|still)\b", re.IGNORECASE)
 
 
 def normalize(text):

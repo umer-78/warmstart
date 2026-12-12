@@ -3,18 +3,30 @@ import json
 import time
 from pathlib import Path
 
-
 from . import data, support
 from .embed import embedder
-from .replay import (Setting, Shape, around_change, choose, curve, embed_time, half, neighbours, precision, replay,
-                     summary, traffic, wilson)
+from .replay import (
+    Setting,
+    Shape,
+    around_change,
+    choose,
+    curve,
+    embed_time,
+    half,
+    neighbours,
+    precision,
+    replay,
+    summary,
+    traffic,
+    wilson,
+)
 
 EMBEDDERS = ("bge-small", "minilm", "tfidf")
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
 
 
-def run(embedders=EMBEDDERS, shape=Shape()):
+def run(embedders=EMBEDDERS, shape=Shape()):  # noqa: B008  (Shape is frozen)
     t0 = time.time()
     train, test = data.questions("train"), data.questions("test")
     tune_cache = [x for x in train if half(x[0]) == 0]
@@ -68,8 +80,8 @@ def pct(x):
 def report(r):
     best = r["embedders"][r["best"]]
     s = best["replay"]
-    lines = [f"Replay: {s['queries']:,} questions over {s['hours']} hours at {r['assumptions']['questions_per_month']:,} a month, "
-             f"embedder {r['best']}, setting {best['setting']}.", "",
+    lines = [(f"Replay: {s['queries']:,} questions over {s['hours']} hours at {r['assumptions']['questions_per_month']:,} a month, "
+             f"embedder {r['best']}, setting {best['setting']}."), "",
              "| | Hit rate | Wrong semantic hits | Leaks | Stale | $ per 1,000 questions | p50 | p95 |", "|---|---|---|---|---|---|---|---|"]
     none = s["latency_s"]["no cache"]
     lines.append(f"| no cache | 0% | - | - | - | {s['cost_per_1000']['no cache']:.2f} | {none['p50']:.2f} s | {none['p95']:.2f} s |")
@@ -88,8 +100,8 @@ def report(r):
                      f"{h['wrong']}/{h['hits']} ({pct(h['wrong_rate'])}) | {h['without_agreement']['wrong']}/{h['without_agreement']['hits']} "
                      f"({pct(h['without_agreement']['wrong_rate'])}) | {pct(e['replay']['hit_rate'])} | {e['embed_ms']} |")
     pc, fc = r["prompt_change"], r["fee_change"]
-    lines += ["", f"Prompt change: hit rate {pct(pc['before'])} in the 300 questions before, {pct(pc['after'])} in the 300 after; "
-              f"answers served from the old prompt afterwards: {pc['served_from_before']}.",
+    lines += ["", (f"Prompt change: hit rate {pct(pc['before'])} in the 300 questions before, {pct(pc['after'])} in the 300 after; "
+              f"answers served from the old prompt afterwards: {pc['served_from_before']}."),
               f"Fee change: answers quoting the old fees served afterwards: {fc['served_from_before']}."]
     return "\n".join(lines)
 

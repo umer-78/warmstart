@@ -35,6 +35,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     if args.command == "serve":
         import uvicorn
+
         from .proxy import create_app
         if not args.upstream:
             ap.error("serve needs --upstream")

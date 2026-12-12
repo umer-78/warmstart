@@ -17,7 +17,7 @@ jobs:
           python-version: "3.11"
           cache: pip
       - name: Lint
-        run: pipx run ruff check .
+        run: pipx run ruff==0.17.6 check .
       # Banking77 and the ONNX embedding models are downloaded once, pinned and hash-checked
       - uses: actions/cache@v4
         with:

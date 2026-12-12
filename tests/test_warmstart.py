@@ -11,7 +11,7 @@ from warmstart.cache import DAY, HOUR, Key, SemanticCache, normalize, ttl_for
 from warmstart.proxy import create_app
 from warmstart.replay import Query, Setting, Shape, replay, summary, wilson
 
-WORDS = "card arrive arrived when where will my is the how long take does delivery fee exchange rate pin change reset top up".split()
+WORDS = ["card", "arrive", "arrived", "when", "where", "will", "my", "is", "the", "how", "long", "take", "does", "delivery", "fee", "exchange", "rate", "pin", "change", "reset", "top", "up"]
 
 
 class Bag:
@@ -114,7 +114,7 @@ def test_a_prompt_change_empties_the_cache():
 
 def test_wilson_interval_brackets_the_rate():
     lo, hi = wilson(4, 616)
-    assert lo < 4 / 616 < hi and hi < 0.02
+    assert lo < 4 / 616 < hi < 0.02
     assert wilson(0, 0) == (0.0, 0.0)
 
 
