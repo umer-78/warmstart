@@ -1,301 +1,116 @@
 <!doctype html>
-<html lang="en" data-scene="cache" data-look="outfit" data-hero="left" data-card="solid" data-motif="topo" data-backdrop="motes" data-world="luxe">
+<html lang="en" data-scene="cache" data-look="outfit" data-hero="right" data-card="solid" data-motif="topo" data-backdrop="motes" data-world="organic" data-live data-theme="dark">
 <head>
   <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' https://cdn.jsdelivr.net; worker-src 'self' blob:; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; upgrade-insecure-requests">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Warmstart: a semantic cache, measured</title>
-  <meta name="description" content="A cache in front of an LLM support assistant: exact and semantic layers, a key that keeps customers' answers apart, and a replay of 10,000 real support questions showing the hit rate, the savings and how often it was wrong.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23c2410c'/><path d='M9 17l5 5 9-12' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/></svg>">
-  <style>
-    :root {
-      --bg: #faf8f5; --surface: #ffffff; --surface-2: #f4f1ec; --line: #e6e0d6; --text: #16130f; --muted: #6a6158;
-      --accent: #c2410c; --accent-soft: #fff1e8; --exact: #f59e0b; --semantic: #c2410c; --good: #067647; --bad: #b42318; --bad-soft: #fdecea;
-      --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, monospace; color-scheme: light;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root { --bg: #100e0c; --surface: #191613; --surface-2: #211d19; --line: #332d26; --text: #f3efe9; --muted: #a79d91;
-        --accent: #fb923c; --accent-soft: rgb(251 146 60 / .12); --exact: #fbbf24; --semantic: #fb923c; --good: #56d364; --bad: #ff7b72; --bad-soft: rgb(255 123 114 / .12); color-scheme: dark; }
-    }
-    *, *::before, *::after { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--text); font: 15.5px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
-    a { color: var(--accent); }
-    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px 48px; }
-    header { padding: 28px 0 8px; }
-    .crumb { font-size: 13px; font-weight: 600; color: var(--muted); text-decoration: none; }
-    h1 { margin: 10px 0 6px; font-size: clamp(28px, 4.5vw, 40px); letter-spacing: -.02em; line-height: 1.1; }
-    .lede { margin: 0; max-width: 780px; color: var(--muted); font-size: 16.5px; }
-    .links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
-    .btn { display: inline-flex; align-items: center; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: 600 14px var(--font); text-decoration: none; }
-    .btn.primary { background: var(--accent); border-color: transparent; color: #fff; }
-    @media (prefers-color-scheme: dark) { .btn.primary { color: #100e0c; } }
-    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 20px; }
-    .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
-    .kpi .label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-    .kpi .big { font-size: 28px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin-top: 2px; }
-    .kpi .was { font-size: 13px; color: var(--muted); }
-    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 22px; margin-top: 18px; min-width: 0; }
-    .card h2 { margin: 0 0 6px; font-size: 18px; letter-spacing: -.01em; }
-    .card > p.sub { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
-    svg { display: block; width: 100%; height: auto; overflow: visible; }
-    svg text { fill: var(--muted); font: 11px var(--font); }
-    .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-top: 8px; }
-    .legend span::before { content: ""; display: inline-block; width: 12px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
-    .slider { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 6px 0 12px; }
-    input[type=range] { flex: 1 1 260px; accent-color: var(--accent); }
-    .readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 10px; }
-    .readout div { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 14px; }
-    .readout b { font-size: 20px; font-variant-numeric: tabular-nums; }
-    .scroll { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-    th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-    td.num { text-align: right; font-variant-numeric: tabular-nums; }
-    tr.best td { background: var(--accent-soft); font-weight: 700; }
-    tr.trap td { color: var(--bad); }
-    .pairs { display: grid; gap: 8px; }
-    .pair { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
-    .pair .from { color: var(--muted); font-size: 13px; }
-    .pair .sim { grid-row: span 2; align-self: center; font: 600 13px var(--mono); color: var(--accent); }
-    ul.plain { margin: 8px 0 0; padding-left: 18px; }
-    ul.plain li { margin: 5px 0; }
-    input:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    footer { margin-top: 30px; color: var(--muted); font-size: 13px; text-align: center; }
-    @media (max-width: 640px) { .card { padding: 16px; } }
-  </style>
+  <meta name="description" content="A memory for an AI support desk that never mixes customers up. Replay 10,000 real bank questions in your browser, change the prompt, and see what one careless key would leak.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23b8410a'/><path d='M9 17l5 5 9-12' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <link rel="stylesheet" href="kit.css">
 <!-- fx:v2 -->
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&family=Fira+Code:wght@400;600&display=swap" id="fx-fonts">
-<link rel="stylesheet" href="fx.css"><link rel="stylesheet" href="fx-world.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
-<style>:root { --fx-2: #06b6d4; --fx-3: #f59e0b; }</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&amp;family=Fira+Code:wght@400;600&amp;display=swap" id="fx-fonts">
+<link rel="stylesheet" href="fx.css"><link rel="stylesheet" href="fx-world.css"><link rel="stylesheet" href="fx-live.css"><link rel="stylesheet" href="page.css">
 <!-- /fx:v2 -->
 <!-- og -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Umer Hashmi · projects">
 <meta property="og:title" content="Warmstart: a semantic cache, measured">
-<meta property="og:description" content="A cache in front of an LLM support assistant: exact and semantic layers, a key that keeps customers&#x27; answers apart, and a replay of 10,000 real support questions showing the hit rate, the savings and how often it was wrong.">
+<meta property="og:description" content="Replay 10,000 real bank questions, change the prompt and watch it forget, or make the classic mistake and count the leaks.">
 <meta property="og:url" content="https://umer-78.github.io/warmstart/">
 <meta property="og:image" content="https://umer-78.github.io/warmstart/og.jpg">
 <meta property="og:image:alt" content="Warmstart: a semantic cache, measured: the live demo">
 <meta name="twitter:card" content="summary_large_image">
 <!-- /og -->
-<meta name="theme-color" content="#128281" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#041212" media="(prefers-color-scheme: dark)">
-<style id="fx-look">:root[data-look] { --font: 'Outfit', system-ui, -apple-system, "Segoe UI", sans-serif; --fx-display: 'Outfit', system-ui, sans-serif; --mono: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; --fx-display-weight: 700; --fx-tracking: -0.03em; --fx-title-case: none; --fx-radius: 16px; --fx-hero-radius: 26px; --fx-control-radius: 14px; --accent: #128281; --accent-hover: #106e6e; --accent-soft: #dcf9f8; --accent-glow: rgb(18 130 129 / 0.16); --on-accent: #ffffff; --fx-2: #b27916; --fx-3: #22a9f1; --bg: #f1fcfb; --bg-elevated: #fafffe; --surface: #fbffff; --surface-2: #e9f7f6; --surface-3: #e0efee; --border: #d1e2e1; --border-strong: #b6c8c8; --line: #d1e2e1; }
-@media (prefers-color-scheme: dark) { :root[data-look]:not([data-theme="light"]) { --accent: #02b0af; --accent-hover: #0ec5c4; --accent-soft: rgb(2 176 175 / 0.14); --accent-glow: rgb(2 176 175 / 0.2); --on-accent: #001616; --fx-2: #e5a239; --fx-3: #78c7fd; --bg: #041212; --bg-elevated: #091919; --surface: #0b1d1d; --surface-2: #132525; --surface-3: #1d2f2f; --border: #253433; --border-strong: #364645; --line: #253433; } }
-:root[data-look][data-theme="dark"] { --accent: #02b0af; --accent-hover: #0ec5c4; --accent-soft: rgb(2 176 175 / 0.14); --accent-glow: rgb(2 176 175 / 0.2); --on-accent: #001616; --fx-2: #e5a239; --fx-3: #78c7fd; --bg: #041212; --bg-elevated: #091919; --surface: #0b1d1d; --surface-2: #132525; --surface-3: #1d2f2f; --border: #253433; --border-strong: #364645; --line: #253433; }</style>
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.min.js" data-fx>
-<link rel="modulepreload" href="fx3d.js" data-fx>
+<meta name="theme-color" content="#fef9f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#100a07" media="(prefers-color-scheme: dark)">
+<style id="fx-look">:root[data-look] { --font: 'Outfit', system-ui, -apple-system, "Segoe UI", sans-serif; --fx-display: 'Outfit', system-ui, sans-serif; --mono: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; --fx-display-weight: 700; --fx-tracking: -0.035em; --fx-title-case: none; --fx-radius: 20px; --fx-hero-radius: 28px; --fx-control-radius: 999px; --accent: #b8410a; --accent-hover: #a03909; --accent-soft: #f8ece6; --accent-glow: rgb(184 65 10 / 0.16); --on-accent: #ffffff; --fx-2: #2f6f8f; --fx-3: #9a6a00; --bg: #fef9f6; --bg-elevated: #fffdfc; --surface: #fffefd; --surface-2: #faf2ee; --surface-3: #f3e9e4; --border: #e6dad4; --border-strong: #cdbfb9; --line: #e6dad4; --text: #1e130e; --muted: #64544d; }
+@media (prefers-color-scheme: dark) { :root[data-look]:not([data-theme="light"]) { --accent: #ff8f45; --accent-hover: #ff9e5d; --accent-soft: rgb(255 143 69 / 0.14); --accent-glow: rgb(255 143 69 / 0.2); --on-accent: #1a0b04; --fx-2: #7cc4e6; --fx-3: #ffc861; --bg: #100a07; --bg-elevated: #17100d; --surface: #1b1411; --surface-2: #241c18; --surface-3: #302722; --border: #3a312c; --border-strong: #524843; --line: #3a312c; --text: #f5ede9; --muted: #b7a7a0; } }
+:root[data-look][data-theme="dark"] { --accent: #ff8f45; --accent-hover: #ff9e5d; --accent-soft: rgb(255 143 69 / 0.14); --accent-glow: rgb(255 143 69 / 0.2); --on-accent: #1a0b04; --fx-2: #7cc4e6; --fx-3: #ffc861; --bg: #100a07; --bg-elevated: #17100d; --surface: #1b1411; --surface-2: #241c18; --surface-3: #302722; --border: #3a312c; --border-strong: #524843; --line: #3a312c; --text: #f5ede9; --muted: #b7a7a0; }</style>
+<link rel="modulepreload" href="vendor/motion.js">
 <link rel="canonical" href="https://umer-78.github.io/warmstart/">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Warmstart: a semantic cache, measured", "url": "https://umer-78.github.io/warmstart/", "applicationCategory": "DeveloperApplication", "operatingSystem": "Any (runs in a web browser)", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Umer Hashmi", "url": "https://umer-78.github.io/"}, "description": "A cache in front of an LLM support assistant: exact and semantic layers, a key that keeps customers' answers apart, and a replay of 10,000 real support questions showing the hit rate, the savings and how often it was wrong.", "image": "https://umer-78.github.io/warmstart/og.jpg", "sameAs": "https://github.com/umer-78/warmstart"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Warmstart: a semantic cache, measured", "url": "https://umer-78.github.io/warmstart/", "applicationCategory": "DeveloperApplication", "operatingSystem": "Any (runs in a web browser)", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Umer Hashmi", "url": "https://umer-78.github.io/"}, "description": "A memory for an AI support desk that never mixes customers up. Replay 10,000 real bank questions in your browser, change the prompt, and see what one careless key would leak.", "image": "https://umer-78.github.io/warmstart/og.jpg", "sameAs": "https://github.com/umer-78/warmstart"}</script>
 </head>
 <body>
   <div class="wrap">
-    <!-- fx:v2 --><nav class="fx-nav" aria-label="On this page"><a class="fx-home" href="https://umer-78.github.io/">← All projects</a><a class="fx-gh" href="https://github.com/umer-78/warmstart">GitHub</a></nav><!-- /fx:v2 -->
-    <header>
-      <span class="fx-eyebrow">LLM engineering · Python</span>
+    <nav class="fx-nav" aria-label="On this page"><a class="fx-home" href="https://umer-78.github.io/">← All projects</a><a class="fx-gh" href="https://github.com/umer-78/warmstart">GitHub</a></nav>
+    <header class="fx-hero">
+      <span class="fx-eyebrow">A memory for an AI support desk</span>
       <h1>Warmstart</h1>
-      <p class="lede">A cache in front of a bank's AI support assistant, which answers 400,000 questions a month. It answers exact repeats and close paraphrases from the cache, keeps each customer's account answers to that customer, and empties itself when the prompt or the fees change. Below: 10,000 real support questions replayed through it.</p>
-      <div class="links"><a class="btn primary" href="#threshold">How wrong can it afford to be?</a><a class="btn" href="https://github.com/umer-78/warmstart">Code and method</a></div>
-      <div class="fx-tags"><div><span>python</span><span>llm</span><span>caching</span><span>embeddings</span><span>onnx</span><span>cost</span></div></div>
+      <p class="lede">People ask a bank the same things all day. This remembers the answers, so the AI writes each one once, and never hands one customer another's account details.</p>
+      <div class="fx-live" role="group" aria-label="Replay a day of questions">
+        <div class="fx-live-stats">
+          <div id="hHit"><b>0%</b><span>from memory right now</span></div>
+          <div id="hSaved"><b>$0</b><span>of AI cost saved</span></div>
+          <div id="hLeak"><b>0</b><span>answers leaked to someone else</span></div>
+        </div>
+        <div class="fx-live-acts">
+          <button type="button" class="fx-act" id="aPrompt">Change the prompt</button>
+          <button type="button" class="fx-act" id="aFees">Change the fees</button>
+          <button type="button" class="fx-act hot" id="aTrap" aria-pressed="false">Make the classic mistake</button>
+          <button type="button" class="fx-act" id="aAgain">Start the day again</button>
+        </div>
+        <p class="fx-live-note" id="say" aria-live="polite">Reading 2,117 bank questions…</p>
+        <p class="fx-live-note" id="now" aria-hidden="true"></p>
+      </div>
     </header>
+    <main>
+      <section class="card" id="ask" data-nav="Ask it" data-fx-noreset>
+        <h2>Ask it as three customers</h2>
+        <p class="sub">The memory already holds this morning's first 400 questions. Ask as Sana, then as Omar, in the same words or your own. See what gets reused and what never should.</p>
+        <div class="desk">
+          <div class="askbox">
+            <div class="who"><span id="whoL">You are</span><div id="who" aria-labelledby="whoL"></div></div>
+            <form id="askForm"><label for="q" class="vh">Your question</label><input id="q" class="text" autocomplete="off" maxlength="160" value="Why was my transfer declined?"><button type="submit" class="btn primary">Ask</button></form>
+            <div class="chips" id="chips" aria-label="Questions to try"></div>
+            <div class="knobs"><button type="button" class="fx-act" id="kPrompt">Change the prompt</button><button type="button" class="fx-act" id="kFees">Change the fees</button><button type="button" class="fx-act hot" id="kTrap" aria-pressed="false">Remember the question only</button></div>
+            <button type="button" class="btn" id="leak">Show me a leak, step by step</button>
+          </div>
+          <div class="verdict" id="verdict" aria-live="polite"></div>
+        </div>
+        <ol class="log" id="log" aria-label="What you asked"></ol>
+      </section>
 
-    <div class="kpis" id="kpis"></div>
+      <section class="card" id="settings" data-nav="Set the bar" data-fx-noreset>
+        <h2>How alike is alike enough?</h2>
+        <p class="sub">Set the bar low and it answers more, but some answers belong to a different question. Every move replays all 10,000 questions in your browser.</p>
+        <div class="controls bar1"><label for="floor">How alike</label><input id="floor" type="range" min="50" max="90" step="1" value="75"><b id="floorV"></b><label for="agree" class="tick"><input type="checkbox" id="agree" checked> Refuse when close matches disagree</label></div>
+        <div class="readout" id="sOut" aria-live="polite"></div>
+        <div class="two">
+          <div><h3>Wrong answers at each setting</h3><div id="curve"></div><div id="curveKey"></div></div>
+          <div><h3>Answers from memory through the day</h3><div class="day" id="day" role="img"></div><div class="legend"><span style="--c: var(--exact)">same words</span><span style="--c: var(--semantic)">other words</span></div></div>
+        </div>
+        <h3>Answers it got wrong</h3>
+        <ul class="wrongs" id="wrongs"></ul>
+      </section>
 
-    <section class="card" aria-labelledby="h-day">
-      <h2 id="h-day">Hit rate through the replay</h2>
-      <p class="sub">Share of each 250 questions answered from the cache. It starts cold, warms up, drops to nothing when the system prompt changes, and dips when the fee answers are invalidated.</p>
-      <div id="dayChart"></div>
-      <div class="legend"><span style="--c: var(--exact)">exact repeat</span><span style="--c: var(--semantic)">paraphrase (semantic)</span></div>
-    </section>
+      <section class="card" id="results" data-nav="Results">
+        <h2>The same day, six ways</h2>
+        <p class="sub">With a real sentence model, bge-small, instead of word matching. These were measured in Python and recorded. Cost uses the prices listed below.</p>
+        <div id="variants"></div>
+        <div class="two">
+          <div><h3>Why refuse when matches disagree</h3><p class="small muted" id="agreeSay"></p><div id="held"></div></div>
+          <div><h3>Reworded questions it recognised</h3><ul class="pairs" id="pairs"></ul></div>
+        </div>
+      </section>
 
-    <section class="card" id="threshold" aria-labelledby="h-th">
-      <h2 id="h-th">How wrong can it afford to be?</h2>
-      <p class="sub">Each held-out Banking77 question answered from its nearest cached neighbour among the training questions. A hit is wrong when that neighbour wanted a different answer. Move the similarity floor and watch the trade.</p>
-      <div class="slider"><label for="t">Similarity floor</label><input id="t" type="range" min="0" max="19" step="1" value="16"><b id="tLabel"></b></div>
-      <div id="thChart"></div>
-      <div class="legend"><span style="--c: var(--muted)">similarity floor only</span><span style="--c: var(--accent)">with the agreement check</span></div>
-      <div class="readout" id="readout"></div>
-    </section>
-
-    <section class="card" aria-labelledby="h-var">
-      <h2 id="h-var">Every variant on the same 10,000 questions</h2>
-      <p class="sub">Cost and waiting times use the assumptions at the bottom of the page. The last row is the trap: keying on the question alone.</p>
-      <div class="scroll"><table id="variants"><thead><tr><th></th><th class="num">Hit rate</th><th class="num">Wrong</th><th class="num">Leaked</th><th class="num">Stale</th><th class="num">$ / 1,000</th><th class="num">p50</th><th class="num">p95</th></tr></thead><tbody></tbody></table></div>
-    </section>
-
-    <section class="card" aria-labelledby="h-ex">
-      <h2 id="h-ex">Paraphrases it answered from the cache</h2>
-      <p class="sub">A sample of semantic hits from the replay, lowest similarity first: the new question, and the earlier one whose answer it got.</p>
-      <div class="pairs" id="pairs"></div>
-    </section>
-
-    <section class="card" id="live" aria-labelledby="h-live">
-      <style>
-        #live textarea { width: 100%; box-sizing: border-box; font: 15px/1.5 var(--font); padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--text); resize: vertical; }
-        #live textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-        .c-slider { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; font-size: 14px; color: var(--muted); }
-        .c-slider input { flex: 1; max-width: 260px; accent-color: var(--accent); }
-        .c-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 11px 0 2px; }
-        .c-ex { font: 500 13px var(--font); padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); cursor: pointer; text-align: left; }
-        .c-ex:hover { color: var(--text); border-color: var(--accent); }
-        .c-out { margin-top: 15px; }
-        .c-empty { color: var(--muted); font-size: 14px; margin: 0; }
-        .c-verdict { display: inline-block; font: 700 12px/1 var(--font); letter-spacing: .05em; padding: 6px 11px; border-radius: 999px; }
-        .c-verdict.exact { color: #fff; background: var(--exact); } .c-verdict.semantic { color: #fff; background: var(--semantic); }
-        .c-verdict.miss { color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); }
-        .c-head { font-weight: 600; margin: 10px 0 12px; }
-        .c-row { display: flex; align-items: center; gap: 11px; flex-wrap: wrap; margin: 9px 0; font-size: 14px; }
-        .c-k { color: var(--muted); min-width: 190px; flex: none; }
-        @media (max-width: 560px) { .c-k { min-width: 100%; } }
-        .c-match { font-style: italic; }
-        .c-bar { flex: 1; min-width: 110px; max-width: 240px; height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
-        .c-fill { display: block; height: 100%; border-radius: 999px; }
-        .c-fill.exact { background: var(--exact); } .c-fill.semantic { background: var(--semantic); } .c-fill.miss { background: var(--muted); }
-        .c-floor, .c-sub { color: var(--muted); font-size: 12.5px; }
-        .c-good { color: var(--good); } .c-bad { color: var(--bad); }
-      </style>
-      <h2 id="h-live">Ask it yourself — hit or miss?</h2>
-      <p class="sub">The cache running live in your browser over the project's own cached questions, matched with TF-IDF cosine similarity (one of the three embedders measured above). No server, no key. Try a reworded repeat, then move the floor.</p>
-      <textarea id="c-in" rows="2" spellcheck="false" placeholder="e.g. I can't find the auto top-up option in the app"></textarea>
-      <div class="c-slider"><label for="c-th">Similarity floor</label><input id="c-th" type="range" min="10" max="70" step="1" value="28"><b id="c-th-val"></b></div>
-      <div class="c-chips" aria-label="Examples" id="c-chips"></div>
-      <div class="c-out" id="c-out"></div>
-    </section>
-
-    <section class="card" aria-labelledby="h-wrong">
-      <h2 id="h-wrong">The wrong ones</h2>
-      <div id="wrong"></div>
-    </section>
-
-    <section class="card" aria-labelledby="h-as">
-      <h2 id="h-as">What is measured and what is assumed</h2>
-      <ul class="plain" id="assumptions"></ul>
-    </section>
-
-    <footer>Built by <a href="https://github.com/umer-78">Umer Hashmi</a> · Questions from <a href="https://github.com/PolyAI-LDN/task-specific-datasets">Banking77</a> (PolyAI, CC BY 4.0) · Embeddings by bge-small-en-v1.5 (BAAI, MIT) · <a href="data.json" download>Download the data behind this page</a></footer>
+      <section class="card" id="how" data-nav="How it works">
+        <h2>How it works</h2>
+        <ol class="how">
+          <li><h3>Decide who may share</h3><p>The key holds everything else that changes the answer: model, tools, customer level, prompt version, and whose account it is.</p><a href="https://github.com/umer-78/warmstart/blob/main/warmstart/cache.py">warmstart/cache.py</a></li>
+          <li><h3>Look for the same words</h3><p>Case and punctuation are ignored. Most reuse comes from here and it can't pick the wrong question.</p><a href="https://github.com/umer-78/warmstart/blob/main/warmstart/cache.py">warmstart/cache.py</a></li>
+          <li><h3>Then the same meaning</h3><p>The closest stored question counts only above the bar, and only if every near match was given the same answer.</p><a href="https://github.com/umer-78/warmstart/blob/main/warmstart/embed.py">warmstart/embed.py</a></li>
+          <li><h3>Forget on time</h3><p>Account answers last an hour, the rest a day. A new prompt or a new fee list retires the old answers at once.</p><a href="https://github.com/umer-78/warmstart/blob/main/warmstart/replay.py">warmstart/replay.py</a></li>
+        </ol>
+        <ul class="stack" aria-label="Built with"><li>Python</li><li>NumPy</li><li>ONNX Runtime</li><li>scikit-learn</li><li>FastAPI</li></ul>
+        <h3>What is real here</h3>
+        <ul class="plain small" id="real"></ul>
+      </section>
+    </main>
+    <footer>Built by <a href="https://github.com/umer-78">Umer Hashmi</a> · Questions from <a href="https://github.com/PolyAI-LDN/task-specific-datasets">Banking77</a> (PolyAI, CC BY 4.0) · bge-small-en-v1.5 by BAAI (MIT) · <a href="data.json" download>Download the results</a></footer>
   </div>
-
-  <script>
-    const $ = (id) => document.getElementById(id);
-    const NS = 'http://www.w3.org/2000/svg';
-    const svg = (tag, attrs = {}) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
-    const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else e.setAttribute(k, v); } e.append(...kids); return e; };
-    const pct = (x, d = 1) => `${(100 * x).toFixed(d)}%`;
-    let d;
-
-    function kpis() {
-      const s = d.embedders[d.summary.best].replay;
-      const c = s.cost_per_1000, lat = s.latency_s;
-      const items = [
-        ['Answered from the cache', pct(s.hit_rate), `${pct(s.exact_rate)} exact, ${pct(s.semantic_rate)} paraphrases`],
-        ['Cost per 1,000 questions', `$${c['this cache + prefix cache'].toFixed(2)}`, `was $${c['no cache'].toFixed(2)} with no caching`],
-        ['p95 wait', `${lat.cache.p95.toFixed(2)} s`, `was ${lat['no cache'].p95.toFixed(2)} s`],
-        ['Wrong answers served', `${s.wrong_semantic} of ${d.queries.toLocaleString()}`, `${pct(s.wrong_rate, 2)} of paraphrase hits`],
-        ['Answers leaked to another customer', String(s.leaks), `keying on the question alone: ${d.summary.variants['keyed on the question alone'].leaks.toLocaleString()}`],
-      ];
-      $('kpis').replaceChildren(...items.map(([l, b, w]) => el('div', { class: 'kpi' }, el('div', { class: 'label', text: l }), el('div', { class: 'big', text: b }), el('div', { class: 'was', text: w }))));
-    }
-
-    function dayChart() {
-      const W = 1000, H = 260, P = { l: 40, r: 10, t: 10, b: 28 };
-      const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Hit rate for each block of 250 questions' });
-      const max = 0.6, n = d.series.length;
-      const x = (i) => P.l + (i / n) * (W - P.l - P.r), y = (v) => H - P.b - (v / max) * (H - P.t - P.b);
-      for (const v of [0, 0.2, 0.4, 0.6]) { s.append(svg('line', { x1: P.l, x2: W - P.r, y1: y(v), y2: y(v), stroke: 'var(--line)' })); const t = svg('text', { x: P.l - 6, y: y(v) + 4, 'text-anchor': 'end' }); t.textContent = pct(v, 0); s.append(t); }
-      const bw = (W - P.l - P.r) / n - 2;
-      d.series.forEach((p, i) => {
-        s.append(svg('rect', { x: x(i) + 1, y: y(p.exact), width: bw, height: y(0) - y(p.exact), fill: 'var(--exact)', rx: 2 }));
-        s.append(svg('rect', { x: x(i) + 1, y: y(p.exact + p.semantic), width: bw, height: y(p.exact) - y(p.exact + p.semantic), fill: 'var(--semantic)', rx: 2 }));
-      });
-      for (const [share, label] of [[0.5, 'system prompt changed'], [0.75, 'fees changed']]) {
-        const xi = P.l + share * (W - P.l - P.r);
-        s.append(svg('line', { x1: xi, x2: xi, y1: P.t, y2: H - P.b, stroke: 'var(--text)', 'stroke-dasharray': '4 4' }));
-        const t = svg('text', { x: xi + 6, y: P.t + 12 }); t.textContent = label; s.append(t);
-      }
-      for (const i of [0, 10, 20, 30, 39]) { const t = svg('text', { x: x(i) + bw / 2, y: H - 8, 'text-anchor': 'middle' }); t.textContent = `${d.series[i].hour.toFixed(0)} h`; s.append(t); }
-      $('dayChart').replaceChildren(s);
-    }
-
-    function thresholds() {
-      const e = d.embedders[d.summary.best], st = e.setting;
-      const plain = d.curves[d.summary.best].filter((r) => r.neighbours === 1);
-      const agree = d.curves[d.summary.best].filter((r) => r.neighbours === st.neighbours && r.band === st.band);
-      const ts = plain.map((r) => r.threshold);
-      const input = $('t');
-      input.max = ts.length - 1;
-      input.value = ts.indexOf(st.threshold);
-      const W = 1000, H = 260, P = { l: 44, r: 10, t: 10, b: 28 };
-      const x = (t) => P.l + ((t - ts[0]) / (ts.at(-1) - ts[0])) * (W - P.l - P.r);
-      const ymax = 0.08, y = (v) => H - P.b - (Math.min(v, ymax) / ymax) * (H - P.t - P.b);
-      function draw() {
-        const i = Number(input.value), t = ts[i];
-        const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Share of cache hits that were wrong at each similarity floor' });
-        for (const v of [0, 0.02, 0.04, 0.06, 0.08]) { s.append(svg('line', { x1: P.l, x2: W - P.r, y1: y(v), y2: y(v), stroke: 'var(--line)' })); const tx = svg('text', { x: P.l - 6, y: y(v) + 4, 'text-anchor': 'end' }); tx.textContent = pct(v, 0); s.append(tx); }
-        s.append(svg('line', { x1: P.l, x2: W - P.r, y1: y(0.01), y2: y(0.01), stroke: 'var(--bad)', 'stroke-dasharray': '6 4' }));
-        const gate = svg('text', { x: W - P.r, y: y(0.01) - 6, 'text-anchor': 'end' }); gate.textContent = 'ship gate: 1% wrong'; s.append(gate);
-        for (const [rows, color] of [[plain, 'var(--muted)'], [agree, 'var(--accent)']]) {
-          s.append(svg('polyline', { points: rows.map((r) => `${x(r.threshold)},${y(r.wrong_rate)}`).join(' '), fill: 'none', stroke: color, 'stroke-width': 2.5 }));
-        }
-        s.append(svg('line', { x1: x(t), x2: x(t), y1: P.t, y2: H - P.b, stroke: 'var(--text)', 'stroke-width': 1.5 }));
-        for (const tk of [0.8, 0.85, 0.9, 0.95, 0.99]) { const tx = svg('text', { x: x(tk), y: H - 8, 'text-anchor': 'middle' }); tx.textContent = tk.toFixed(2); s.append(tx); }
-        $('thChart').replaceChildren(s);
-        $('tLabel').textContent = t.toFixed(2) + (t === st.threshold ? ' (chosen)' : '');
-        const a = plain[i], b = agree[i];
-        $('readout').replaceChildren(
-          el('div', {}, 'Similarity floor only: ', el('br'), el('b', { text: pct(a.coverage) }), ' answered, ', el('b', { text: pct(a.wrong_rate, 2) }), ' of them wrong'),
-          el('div', {}, `With the agreement check (${st.neighbours} neighbours within ${st.band}): `, el('br'), el('b', { text: pct(b.coverage) }), ' answered, ', el('b', { text: pct(b.wrong_rate, 2) }), ' of them wrong'));
-      }
-      input.addEventListener('input', draw);
-      draw();
-    }
-
-    function variants() {
-      const s = d.embedders[d.summary.best].replay, v = d.summary.variants;
-      const nc = s.latency_s['no cache'];
-      const rows = [
-        ['no cache', { hit_rate: 0, wrong_semantic: '-', leaks: '-', stale: '-', cost: s.cost_per_1000['no cache'], lat: nc }],
-        ['provider prefix cache only', { hit_rate: 0, wrong_semantic: '-', leaks: '-', stale: '-', cost: s.cost_per_1000['provider prefix cache'], lat: nc }],
-        ['exact layer only', v['exact layer only']],
-        ['this cache', s, 'best'],
-        ['similarity floor, no agreement check', v['similarity floor, no agreement check']],
-        ['keyed on the question alone', v['keyed on the question alone'], 'trap'],
-      ];
-      $('variants').tBodies[0].replaceChildren(...rows.map(([name, r, cls]) => {
-        const cost = r.cost ?? r.cost_per_1000['this cache + prefix cache'];
-        const lat = r.lat ?? r.latency_s.cache;
-        const wrong = typeof r.wrong_semantic === 'number' ? `${r.wrong_semantic}/${r.semantic_hits}` : r.wrong_semantic;
-        return el('tr', cls ? { class: cls } : {}, el('td', { text: name }), el('td', { class: 'num', text: pct(r.hit_rate) }), el('td', { class: 'num', text: wrong }),
-          el('td', { class: 'num', text: String(r.leaks) }), el('td', { class: 'num', text: String(r.stale) }), el('td', { class: 'num', text: `$${cost.toFixed(2)}` }),
-          el('td', { class: 'num', text: `${lat.p50.toFixed(2)} s` }), el('td', { class: 'num', text: `${lat.p95.toFixed(2)} s` }));
-      }));
-    }
-
-    function examples() {
-      $('pairs').replaceChildren(...d.examples.map((p) => el('div', { class: 'pair' }, el('div', { text: p.question }), el('div', { class: 'sim', text: p.similarity.toFixed(3) }), el('div', { class: 'from', text: `answered with the reply to: ${p.served_for}` }))));
-      const w = d.summary.wrong_examples;
-      const s = d.embedders[d.summary.best].replay;
-      const distinct = [...new Map(w.map((x) => [x.question + x.served_for, x])).values()];
-      $('wrong').replaceChildren(
-        el('p', { style: 'margin:0 0 10px;color:var(--muted);font-size:14px', text: `${s.wrong_semantic} of ${s.semantic_hits} paraphrase hits in the replay went to a question labelled with a different intent. All of them are one question, asked ${w.length} times:` }),
-        ...distinct.map((x) => el('div', { class: 'pair' }, el('div', { text: `${x.question}  (labelled ${x.intent})` }), el('div', { class: 'sim', text: x.similarity.toFixed(3) }), el('div', { class: 'from', text: `answered with the reply to: ${x.served_for}  (labelled ${x.served_intent})` }))),
-        el('p', { style: 'margin:10px 0 0;font-size:14px', text: 'Banking77 files "How can I top-up my card?" under top-ups by cash or cheque. The answer it got, about topping up by card, is arguably the right one. It still counts as wrong here: the labels are the only judge this page uses.' }));
-    }
-
-    function assumptions() {
-      const a = d.summary.assumptions;
-      const items = [
-        'Measured: which questions the cache answered, which of those answers were written for a different intent, leaked, or stale, and how long embedding and lookup took on one CPU.',
-        `Assumed: a frontier model at $${a.price_per_million.input} and $${a.price_per_million.output} per million input and output tokens, a ${a.system_tokens.toLocaleString()}-token system block that a provider prefix cache bills at ${a.prefix_read * 100}%, and replies taking ${a.llm_latency_s.median} s at the median and ${a.llm_latency_s.p95} s at the 95th percentile.`,
-        `Traffic: ${d.queries.toLocaleString()} questions from Banking77's test set arriving at ${a.questions_per_month.toLocaleString()} a month, most common intents first on a Zipf curve, from 500 customers on three tiers.`,
-        'The threshold and the agreement check were chosen on training questions only and then measured on test questions.',
-      ];
-      $('assumptions').replaceChildren(...items.map((t) => el('li', { text: t })));
-    }
-
-    fetch('data.json').then((r) => r.json()).then((data) => { d = data; kpis(); dayChart(); thresholds(); variants(); examples(); assumptions(); })
-      .catch((err) => { console.error(err); $('kpis').textContent = 'Could not load the results.'; });
-  </script>
-  <script src="cache-live.js"></script>
-<!-- fx:v2 --><script type="module" src="fx.js"></script><!-- /fx:v2 -->
+  <script type="module" src="app.js"></script>
+  <script type="module" src="fx.js"></script>
 </body>
 </html>

@@ -4,8 +4,8 @@
 
 [![Warmstart: the live demo](.github/preview.jpg)](https://umer-78.github.io/warmstart/)
 
-**Live dashboard:** https://umer-78.github.io/warmstart/ (hit rate through the day, the threshold
-trade-off with a slider, every variant, and the wrong answers it served)
+**Live demo:** https://umer-78.github.io/warmstart/. Replay a day of 10,000 bank questions in your
+browser, change the prompt and watch the cache go cold, or key it badly and count the leaks.
 
 A bank's AI support assistant answers 400,000 questions a month, and most of them are the
 same few questions worded differently. Warmstart answers exact repeats and close paraphrases
@@ -26,6 +26,32 @@ per 1,000 questions from **$6.72 to $2.61** with the provider's prefix cache.
 
 The hits, wrong answers, leaks and stale answers are measured. The dollars and seconds
 multiply those by stated assumptions (see [Measured and assumed](#measured-and-assumed)).
+
+## The live page
+
+[The page](https://umer-78.github.io/warmstart/) runs the cache itself, not a recording of it:
+
+- **The day, in 3D.** 77 towers, one per topic. Height is how many answers are stored, heat is how
+  often they are reused. General questions glow; account questions stay cold, because each customer
+  needs their own answer.
+- **The desk.** Ask as three customers, in your own words, and see which layer answered, what it was
+  matched with, and what the key required. One button walks through a leak and how the key stops it.
+- **The bar.** Move the similarity floor or turn the agreement check off. Each move replays all
+  10,000 questions in under a second and lists the answers it got wrong.
+
+| The desk, mid-leak | On a phone |
+|---|---|
+| ![Omar is served Sana's account answer because the key was only the question](docs/screens/desk.jpg) | <img src="docs/screens/phone.jpg" width="250" alt="The towers on a phone"> |
+
+[`docs/warm-core.js`](docs/warm-core.js) ports `cache.py`, the replay, the prices and a TF-IDF embedder.
+[`tests/test_browser_cache.py`](tests/test_browser_cache.py) gives the same questions to both and expects
+the same similarities, the same answers served, the same mistakes and the same bill. The page compares
+questions by their words, because the sentence model is too large to download for a demo; the table
+above is recorded from the Python with bge-small. The exact layer needs no model, so the page lands on
+the same 26.4% as the table.
+
+The page is plain HTML and ES modules with no build step. Animation is [Motion](https://motion.dev) and
+the scene is [three.js](https://threejs.org), both served from [`docs/vendor`](docs/vendor).
 
 ## What it means
 
@@ -48,8 +74,8 @@ multiply those by stated assumptions (see [Measured and assumed](#measured-and-a
   semantic layer earns its place on the questions nobody types the same way twice, and it
   is the only layer that can serve a wrong answer, so its floor is set by how wrong the
   business can afford to be.
-- **Threshold choice is a business decision.** The [dashboard](https://umer-78.github.io/warmstart/#threshold)
-  shows the trade: at 0.90 with the agreement check, 69% of held-out questions are answered
+- **Threshold choice is a business decision.** The [live page](https://umer-78.github.io/warmstart/#settings)
+  lets you feel the trade. Measured with bge-small: at 0.90 with the agreement check, 69% of held-out questions are answered
   and 0.56% of those wrong; at 0.96, 44% and 0.45%.
 
 | Embedder | Setting chosen on training questions | Held-out answered | Held-out wrong | Without the agreement check | Replay hit rate | ms per question |
@@ -124,11 +150,11 @@ question ─► key (model, temperature, tools, tier, prompt digest, scope) ─�
 
 ```bash
 pip install -e '.[dev]'
-pytest -q                          # 14 unit tests, no downloads
+pytest -q                          # 20 tests, no downloads (6 need Node.js)
 python -m warmstart bench          # every table here (downloads Banking77 and two ONNX models, about 160 MB)
 python -m warmstart gate           # the CI check: under 1% wrong, no leaks, no stale answers, hit rate held
 python -m warmstart serve --upstream https://api.openai.com/v1
-python -m warmstart demo           # rebuild the dashboard's data in docs/
+python -m warmstart demo           # rebuild the live page's data in docs/
 ```
 
 ## Limits
@@ -154,4 +180,5 @@ python -m warmstart demo           # rebuild the dashboard's data in docs/
 - [bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5) (MIT) and
   [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Apache 2.0),
   as the ONNX builds the fastembed library publishes, pinned by SHA-256.
-- Nothing is redistributed here; everything downloads on first run. The code is MIT.
+- The live page carries the 2,117 Banking77 test questions its replay asks, in `docs/replay.json`, under
+  the same CC BY 4.0. Everything else downloads on first run. The code is MIT.

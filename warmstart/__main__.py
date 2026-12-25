@@ -44,6 +44,7 @@ def main(argv=None):
     if args.command == "demo":
         from . import demo
         demo.build()
+        demo.build_replay()
         return 0
     # the gate checks the embedder the cache ships with; bench also measures the alternatives
     result = bench.run(embedders=("bge-small",) if args.command == "gate" else bench.EMBEDDERS)
