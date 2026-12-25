@@ -1,7 +1,10 @@
-"""Builds the dashboard's data (docs/data.json) from results/bench.json and results/replay_rows.json."""
+"""Builds the live page's data: docs/data.json from results/bench.json and results/replay_rows.json, and
+docs/replay.json, the same 10,000 questions the bench replays, for the port of the cache to answer again."""
 import json
 
+from . import data
 from .bench import RESULTS, ROOT
+from .replay import TIERS, traffic
 
 WINDOW = 250
 
@@ -30,4 +33,26 @@ def build(out=ROOT / "docs"):
     out.mkdir(exist_ok=True)
     (out / "data.json").write_text(json.dumps(payload, indent=1))
     print(f"wrote docs/data.json: {len(series)} windows, {len(payload['examples'])} examples")
+    return payload
+
+
+def build_replay(out=ROOT / "docs"):
+    """The replay's questions and arrivals, small enough to download: each arrival is the seconds since the
+    one before (to a tenth), the question's number and the customer's."""
+    stream = traffic("test", seed=2)
+    questions = sorted({(q.text, q.intent) for q in stream})
+    number = {q: i for i, q in enumerate(questions)}
+    intents = sorted({i for _, i in questions})
+    tiers = {q.customer: q.tier for q in stream}
+    customers = max(int(c[1:]) for c in tiers) + 1
+    names = [t for t, _ in TIERS]
+    arrivals, last = [], 0
+    for q in stream:
+        now = round(10 * q.t)
+        arrivals += [now - last, number[q.text, q.intent], int(q.customer[1:])]
+        last = now
+    payload = {"intents": [{"name": i, "personal": i in data.PERSONAL, "fees": i in data.FEES} for i in intents],
+               "questions": [[t, intents.index(i)] for t, i in questions],
+               "tiers": [names.index(tiers.get(f"c{c:04d}", names[0])) for c in range(customers)], "arrivals": arrivals}
+    (out / "replay.json").write_text(json.dumps(payload, separators=(",", ":"), ensure_ascii=False))
     return payload

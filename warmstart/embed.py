@@ -49,7 +49,8 @@ class OnnxEmbedder:
 
 
 class TfidfEmbedder:
-    """Word and character n-grams, reduced to 256 dimensions: similarity by shared wording."""
+    """Word and character n-grams, reduced to 256 dimensions: similarity by shared wording.
+    With dims=None nothing is reduced, which is what the live page's port computes."""
 
     name = "tfidf"
 
@@ -57,10 +58,11 @@ class TfidfEmbedder:
         self.vec = make_union(TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, min_df=2),
                               TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), sublinear_tf=True, min_df=2))
         x = self.vec.fit_transform(corpus)
-        self.svd = TruncatedSVD(dims, random_state=seed).fit(x)
+        self.svd = TruncatedSVD(dims, random_state=seed).fit(x) if dims else None
 
     def encode(self, texts, batch=None):
-        return unit(self.svd.transform(self.vec.transform(list(texts))))
+        x = self.vec.transform(list(texts))
+        return unit(self.svd.transform(x) if self.svd else x.toarray())
 
 
 def embedder(name):
